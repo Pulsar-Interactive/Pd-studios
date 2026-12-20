@@ -10,9 +10,9 @@ function parse(buf) {
   const events = [], tempos = []
   let at = 8 + buf.readUInt32BE(4)
   for (let tr = 0; tr < ntracks && at < buf.length; tr++) {
-    const end = at + 8 + buf.readUInt32BE(at + 4)
+    const end = Math.min(buf.length, at + 8 + buf.readUInt32BE(at + 4))
     let i = at + 8, tick = 0, status = 0
-    const vlq = () => { let v = 0, b; do { b = buf[i++]; v = (v << 7) | (b & 0x7f) } while (b & 0x80); return v }
+    const vlq = () => { let v = 0, b, n = 0; do { if (++n > 4 || i >= end) throw new Error('bad length'); b = buf[i++]; v = (v << 7) | (b & 0x7f) } while (b & 0x80); return v }
     while (i < end) {
       tick += vlq()
       if (buf[i] & 0x80) status = buf[i++]

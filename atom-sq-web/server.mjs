@@ -182,8 +182,9 @@ const originOk = (req) => {
 const readBody = (req) => new Promise((ok) => { let b = ''; req.on('data', (c) => { b += c }); req.on('end', () => ok(b)) })
 
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x')
   if (!hostOk(req.headers.host) || (req.method === 'POST' && !originOk(req))) return res.writeHead(403).end()
+  let url
+  try { url = new URL('http://x' + req.url) } catch { return res.writeHead(400).end() }
   try {
     if (url.pathname === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
