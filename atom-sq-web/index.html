@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATOM SQ</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  @font-face { font-family: 'Space Grotesk'; src: url(/fonts/space-grotesk.woff2) format('woff2'); font-weight: 400 600 }
+  @font-face { font-family: Inter; src: url(/fonts/inter.woff2) format('woff2'); font-weight: 400 600 }
+  :root {
+    --bg: #0e0e10; --card: #18181c; --well: #0b0b0d; --line: #2a2a30; --raise: #26262c; --text: #ececf0; --mute: #999999;
+    --right: #00a8c6; --left: #d1009e; --play: #00a060; --warn: #e5c100;
+    --label: 'Space Grotesk', system-ui, sans-serif; --body: Inter, system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box }
+  html, body { height: 100% }
+  body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.4 var(--body); -webkit-user-select: none; user-select: none }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line) }
+  header h1 { margin: 0; font: 600 14px var(--label); letter-spacing: .08em }
+  #song { min-width: 0; max-width: 60vw; font: 600 13px var(--body); color: var(--text); background: var(--raise); border: 1px solid #34343c; border-radius: 6px; padding: 6px 8px }
+  #conn { margin-left: auto; color: var(--mute); font-size: 13px; white-space: nowrap }
+  #conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--warn) }
+  #conn.up::before { background: var(--play) }
+  main { flex: 1; min-height: 0; display: flex }
+  #roll { flex: 1; min-width: 0; min-height: 0; display: block; background: var(--well); touch-action: none }
+  #sounds { width: 340px; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--card) }
+  #sounds .head { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px 6px }
+  #sounds h2 { margin: 0; font: 600 12px var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--mute) }
+  #now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px var(--label) }
+  #now.err { color: var(--warn); white-space: normal; font: 13px var(--body) }
+  .find { display: flex; gap: 6px; margin: 0 12px 8px }
+  #cat { flex: none; max-width: 45%; font: 600 13px var(--body); color: var(--text); background: var(--raise); border: 1px solid #34343c; border-radius: 6px; padding: 6px 8px }
+  #q { flex: 1; min-width: 0; padding: 8px 10px; font: 14px var(--body); color: var(--text); background: var(--well); border: 1px solid var(--line); border-radius: 6px }
+  #list { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0 0 8px; list-style: none; border-top: 1px solid var(--line) }
+  #list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; cursor: pointer; border-bottom: 1px solid #202026 }
+  #list li:hover { background: var(--raise) }
+  #list li.cur { background: color-mix(in srgb, var(--right) 18%, var(--card)); box-shadow: inset 3px 0 0 var(--right) }
+  #list li.busy .nm::after { content: ' · loading…'; color: var(--warn); font-size: 12px }
+  #list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  #list small { display: block; color: var(--mute); font-size: 11px }
+  #list button { padding: 4px 8px; font-size: 13px; line-height: 1; background: none; border-color: transparent }
+  #list button:hover { border-color: #55555f }
+  #list .st.on { color: var(--warn) }
+  #list .num { min-width: 1.4em; color: var(--warn); font: 600 12px var(--label); text-align: center }
+  .empty { padding: 16px 12px; color: var(--mute) }
+  @media (max-width: 800px) {
+    html, body { height: auto; overflow-x: hidden }
+    main { flex-direction: column }
+    #roll { flex: none; width: 100%; height: 36vh }
+    #sounds { width: auto; height: 55vh; border-left: 0; border-top: 1px solid var(--line) }
+    #song { max-width: 50vw }
+    #bar { min-width: 0; flex-basis: 100% }
+    .fx input { width: 90px }
+  }
+  .controls { display: grid; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--line); background: var(--card) }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px }
+  #status { font: 600 13px var(--label); letter-spacing: .08em; text-transform: uppercase; min-height: 1.4em }
+  #status.turn { color: var(--warn) }
+  button { font: 600 13px var(--body); letter-spacing: .06em; color: var(--text); background: var(--raise); border: 1px solid #34343c; border-radius: 6px; padding: 8px 12px; cursor: pointer }
+  button:hover { border-color: #55555f }
+  button.on { color: var(--bg); background: var(--text); border-color: var(--text) }
+  button#play.on { background: var(--play); border-color: var(--play); color: var(--text) }
+  button:disabled { color: var(--mute); background: transparent; border-style: dashed; cursor: not-allowed }
+  .group { display: flex; gap: 4px; align-items: center }
+  .group > span { color: var(--mute); font: 600 11px var(--label); letter-spacing: .08em; text-transform: uppercase; margin-right: 4px }
+  .group b { font: 600 14px var(--label); min-width: 3.2em; text-align: center }
+  #time { font: 600 20px var(--label); font-variant-numeric: tabular-nums; white-space: nowrap }
+  #bar { position: relative; flex: 1; min-width: 160px; height: 22px; background: var(--well); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; touch-action: none; overflow: hidden }
+  #bar.off { cursor: not-allowed }
+  #fill { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--right), var(--left)); opacity: .55 }
+  .fx input { width: 110px; accent-color: var(--right) }
+  .fx output { font: 600 13px var(--label); min-width: 2.2em; text-align: right; color: var(--mute) }
+  .legend { color: var(--mute); font-size: 12px }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px }
+</style>
+</head>
+<body>
+<header>
+  <h1>ATOM SQ</h1>
+  <select id="song" title="Song for PLAY (on the SQ: turn the big dial while stopped)"></select>
+  <span id="conn">Connecting…</span>
+</header>
+<main>
+  <canvas id="roll"></canvas>
+  <aside id="sounds">
+    <div class="head"><h2>Sound</h2><span id="now">E.Piano</span></div>
+    <div class="find"><select id="cat" title="Category"></select><input id="q" type="search" placeholder="Search" autocomplete="off"></div>
+    <ul id="list"></ul>
+  </aside>
+</main>
+<div class="controls">
+  <div class="row">
+    <button id="play">PLAY</button>
+    <button id="stop">STOP</button>
+    <span id="time">0:00 / 0:00</span>
+    <div id="bar" title="Jump to a place (while playing or paused)"><div id="fill"></div></div>
+  </div>
+  <div class="row">
+    <div class="group"><span>Speed</span><button data-speed="-1">−</button><b id="speed">100 %</b><button data-speed="1">+</button></div>
+    <div class="group"><span>Volume</span><button data-vol="-5">−</button><b id="vol">50</b><button data-vol="5">+</button></div>
+    <div class="group"><span>Mode</span><button id="listen">LISTEN</button><button id="practice">PRACTICE</button></div>
+    <div class="group fx"><span>Water</span><input id="water" type="range" min="0" max="100" step="1" value="0"><output id="waterv">0</output></div>
+    <div class="group fx"><span>Echo</span><input id="echo" type="range" min="0" max="100" step="1" value="0"><output id="echov">0</output></div>
+    <button id="jelly" title="Water 70, echo 55">JELLYFISH</button>
+    <button id="dry" title="Water and echo off">DRY</button>
+    <div class="group"><span>Hand</span><button data-hand="1">LEFT</button><button data-hand="2">BOTH</button><button data-hand="0">RIGHT</button></div>
+  </div>
+  <div class="row">
+    <span id="status"></span>
+    <span class="legend"><i style="background:var(--right)"></i>right hand<i style="background:var(--left)"></i>left hand<i style="background:var(--text)"></i>your keys</span>
+  </div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const send = (msg) => fetch('/cmd', { method: 'POST', body: msg })
+  const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+  // Pd state: st (0 stopped, 1 playing, 2 paused), pos/total/next in score ms, speed %, prac, hand (0 right, 1 left, 2 both), wait, vol 0-1
+  let S = { st: 0, pos: 0, total: 0, speed: 100, prac: 0, hand: 2, wait: 0, next: 0, vol: 0.5, water: 0, echo: 0, inst: 0 }, connected = false
+  let base = 0, baseAt = 0            // the last position Pd reported and when, to move smoothly between reports
+  let notes = [], lo = 21, hi = 108   // the score, and the keyboard range
+  const pressed = new Set()           // keys you hold (SQ pads or this page)
+
+  let song = -1
+  const loadScore = () => fetch('/score').then((r) => r.json()).then((n) => {
+    notes = n
+    const ps = n.map((x) => x[0])
+    lo = Math.min(...ps) - (Math.min(...ps) % 12)          // whole octaves from a C
+    hi = Math.max(...ps) + (11 - (Math.max(...ps) % 12))
+    layout()
+  })
+  $('song').onchange = () => fetch('/song', { method: 'POST', body: $('song').value })
+
+  const events = new EventSource('/events')
+  events.onmessage = (e) => {
+    const m = JSON.parse(e.data)
+    if ('pd' in m) { connected = !!m.pd; if (!connected) pressed.clear() }
+    if (m.state) {
+      const [st, pos, total, speed, prac, hand, wait, next, vol, water = 0, echo = 0, inst = 0] = m.state
+      if (pos !== S.pos || st !== S.st || wait !== S.wait || speed !== S.speed) { base = pos; baseAt = performance.now() }
+      S = { st, pos, total, speed, prac, hand, wait, next, vol, water, echo, inst }
+    }
+    if (m.songs) {
+      $('song').replaceChildren(...m.songs.map((name, i) => new Option(name, i)))
+      $('song').value = m.song
+      if (m.song !== song) { song = m.song; loadScore() }
+    }
+    if ('sound' in m) { Snd = { sound: m.sound, favs: m.favs, loading: m.loading }; err = ''; renderSounds() }
+    if (m.error) { err = m.error; renderSounds() }
+    if (m.key) { const [p, v] = m.key; v > 0 ? pressed.add(p) : pressed.delete(p) }
+    ui()
+  }
+  events.onerror = () => { connected = false; ui() }
+
+  // where the music is now, in score ms: between Pd's reports it moves at the speed, up to the line being waited for
+  function now() {
+    const moving = S.st === 1 && !S.wait && !(S.prac && S.hand === 2)
+    if (!moving) return base
+    const p = base + (performance.now() - baseAt) * S.speed / 100
+    return S.next > base ? Math.min(p, S.next) : base
+  }
+
+  function ui() {
+    $('conn').textContent = connected ? 'Pd connected' : 'Pd not connected'
+    $('conn').classList.toggle('up', connected)
+    $('play').textContent = S.st === 1 ? 'PAUSE' : 'PLAY'
+    $('play').classList.toggle('on', S.st === 1)
+    $('speed').textContent = `${S.speed} %`
+    $('vol').textContent = Math.round(S.vol * 100)
+    $('listen').classList.toggle('on', !S.prac)
+    $('practice').classList.toggle('on', !!S.prac)
+    for (const b of document.querySelectorAll('[data-hand]')) { b.classList.toggle('on', S.prac && +b.dataset.hand === S.hand); b.disabled = !S.prac }
+    $('bar').classList.toggle('off', !canSeek())
+    $('song').disabled = !connected
+    for (const k of ['water', 'echo']) {
+      if (document.activeElement !== $(k)) $(k).value = S[k]   // don't fight the slider you're dragging
+      $(k + 'v').value = S[k]; $(k).disabled = !connected
+    }
+    for (const b of document.querySelectorAll('button')) if (!connected) b.disabled = true; else if (!b.dataset.hand) b.disabled = false
+    const s = $('status'), hand = ['RIGHT', 'LEFT', 'BOTH'][S.hand]
+    let text = '', turn = false
+    if (!connected) text = 'Waiting for Pd'
+    else if (S.st === 0) text = S.prac ? 'Practice: choose a hand, then PLAY' : 'Press PLAY, here or on the SQ'
+    else if (S.st === 2) text = 'Paused · PLAY goes on'
+    else if (S.prac && S.hand === 2) { text = 'Your turn: press the lit keys'; turn = true }
+    else if (S.prac && S.wait) { text = `Your turn: ${hand} hand, the lit keys`; turn = true }
+    else if (S.prac) text = `Playing · you play the ${hand} hand`
+    else text = 'Playing'
+    s.textContent = text
+    s.classList.toggle('turn', turn)
+  }
+  const canSeek = () => connected && S.st > 0 && !S.prac && S.total > 0
+
+  for (const k of ['water', 'echo']) $(k).oninput = () => { $(k + 'v').value = $(k).value; send(`sq-${k} ${$(k).value}`) }
+  $('jelly').onclick = () => { send('sq-water 70'); send('sq-echo 55') }
+  $('dry').onclick = () => { send('sq-water 0'); send('sq-echo 0') }
+  $('play').onclick = () => send('sq-play 127')
+  $('stop').onclick = () => send('sq-stop 127')
+  $('listen').onclick = () => send('sq-song 127')
+  $('practice').onclick = () => send('sq-edit 127')
+  for (const b of document.querySelectorAll('[data-speed]')) b.onclick = () => send(`sq-do-speed ${b.dataset.speed}`)
+  for (const b of document.querySelectorAll('[data-vol]')) b.onclick = () => send(`sq-do-vol ${b.dataset.vol}`)
+  for (const b of document.querySelectorAll('[data-hand]')) b.onclick = () => send(`sq-do-hand ${b.dataset.hand}`)
+
+  // sounds: the catalog from the server; click a row to load it into the synth (the previous sound's notes ring out),
+  // ▶ plays Ableton's preview, ★ makes it a favourite: favourites 1-5 are also the SQ's INSTRUMENT buttons, and keys 1-9
+  let lib = [], Snd = { sound: 'epiano', favs: [], loading: null }, cat = 'All', err = ''
+  const preview = new Audio()
+  let previewing = null
+  fetch('/library').then((r) => r.json()).then((items) => { lib = items; renderSounds() })
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  function renderSounds() {
+    const cur = lib.find((i) => i.id === Snd.sound), busy = lib.find((i) => i.id === Snd.loading)
+    $('now').textContent = err || (busy ? `Loading ${busy.name}…` : cur?.name ?? '')
+    $('now').classList.toggle('err', !!err)
+    const count = (c) => (c === '★' ? Snd.favs.length : c === 'All' ? lib.length : lib.filter((i) => i.cat === c).length)
+    const cats = ['All', '★', ...new Set(lib.map((i) => i.cat))]
+    $('cat').innerHTML = cats.map((c) => `<option value="${esc(c)}">${c === '★' ? '★ Favourites' : c === 'All' ? 'All sounds' : esc(c)} (${count(c)})</option>`).join('')
+    $('cat').value = cat
+    const q = $('q').value.trim().toLowerCase()
+    const shown = (cat === '★' ? Snd.favs.map((id) => lib.find((i) => i.id === id)).filter(Boolean) : lib.filter((i) => cat === 'All' || i.cat === cat))
+      .filter((i) => !q || i.name.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q))
+    $('list').innerHTML = shown.map((i) => {
+      const f = Snd.favs.indexOf(i.id)
+      return `<li data-id="${i.id}" class="${i.id === Snd.sound ? 'cur' : ''} ${i.id === Snd.loading ? 'busy' : ''}">` +
+        `<span class="num">${i.id === 'epiano' ? 0 : f >= 0 && f < 9 ? f + 1 : ''}</span>` +
+        `<span class="nm">${esc(i.name)}<small>${esc(i.cat)}</small></span>` +
+        (i.preview ? `<button class="pv" title="Preview">${previewing === i.id ? '■' : '▶'}</button>` : '') +
+        (i.id === 'epiano' ? '' : `<button class="st ${f >= 0 ? 'on' : ''}" title="Favourite">${f >= 0 ? '★' : '☆'}</button>`) + '</li>'
+    }).join('') || `<li class="empty">${cat === '★' ? 'No favourites yet: ☆ a sound to add it.' : 'Nothing matches.'}</li>`
+  }
+  $('q').oninput = renderSounds
+  $('cat').onchange = () => { cat = $('cat').value; renderSounds() }
+  $('list').onclick = (e) => {
+    const li = e.target.closest('li[data-id]')
+    if (!li) return
+    const id = li.dataset.id
+    if (e.target.closest('.pv')) {
+      if (previewing === id) { preview.pause(); previewing = null }
+      else { preview.src = `/preview?id=${id}`; preview.play().catch(() => {}); previewing = id }
+      return renderSounds()
+    }
+    if (e.target.closest('.st')) return fetch('/fav', { method: 'POST', body: id })
+    fetch('/sound', { method: 'POST', body: id })
+  }
+  preview.onended = () => { previewing = null; renderSounds() }
+  addEventListener('keydown', (e) => {   // 0 = E.Piano, 1-9 = favourites (not while typing)
+    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey || !/^[0-9]$/.test(e.key)) return
+    const id = e.key === '0' ? 'epiano' : Snd.favs[+e.key - 1]
+    if (id) fetch('/sound', { method: 'POST', body: id })
+  })
+
+  // the bar: click or drag to jump (Pd takes the touch-strip value, 0-16383)
+  const seek = (e) => {
+    if (!canSeek()) return
+    const r = $('bar').getBoundingClientRect()
+    send(`sq-strip ${Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 16383)}`)
+  }
+  $('bar').onpointerdown = (e) => { $('bar').setPointerCapture(e.pointerId); seek(e) }
+  $('bar').onpointermove = (e) => { if (e.buttons) seek(e) }
+
+  // the roll: notes fall onto the keyboard; 4 s of the score show above it
+  const cv = $('roll'), cx = cv.getContext('2d'), WINDOW = 4000
+  let W = 0, H = 0, KH = 0, keys = []
+  const isBlack = (p) => [1, 3, 6, 8, 10].includes(p % 12)
+  function layout() {
+    const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1
+    W = r.width; H = r.height
+    cv.width = W * dpr; cv.height = H * dpr
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    KH = Math.min(120, Math.max(60, H * 0.28))
+    const whites = []
+    for (let p = lo; p <= hi; p++) if (!isBlack(p)) whites.push(p)
+    const ww = W / whites.length
+    keys = []
+    for (let p = lo; p <= hi; p++) {
+      if (!isBlack(p)) keys[p] = { x: whites.indexOf(p) * ww, w: ww, black: false }
+      else keys[p] = { x: whites.indexOf(p - 1) * ww + ww * 0.68, w: ww * 0.64, black: true }
+    }
+  }
+  addEventListener('resize', layout)
+  layout()
+
+  const color = (hand) => (hand ? '#d1009e' : '#00a8c6')
+  function draw() {
+    requestAnimationFrame(draw)
+    if (!W || !keys.length) return
+    const p = now(), top = H - KH, mine = (n) => !S.prac || S.hand === 2 || n[3] === S.hand
+    cx.clearRect(0, 0, W, H)
+    // octave lines at each C
+    cx.fillStyle = '#18181c'
+    for (let k = lo; k <= hi; k += 12) cx.fillRect(Math.round(keys[k].x), 0, 1, top)
+    const sounding = {}, targets = new Set()
+    for (const n of notes) {
+      if (n[1] > p + WINDOW) break
+      if (n[2] < p) continue
+      const k = keys[n[0]]
+      if (!k) continue
+      const y0 = top - (n[1] - p) / WINDOW * top, y1 = top - (n[2] - p) / WINDOW * top
+      cx.globalAlpha = mine(n) ? 1 : 0.3
+      cx.fillStyle = color(n[3])
+      cx.beginPath(); cx.roundRect(k.x + 1, y1, k.w - 2, Math.max(3, y0 - y1), 3); cx.fill()
+      if (n[1] <= p) sounding[n[0]] = n[3]
+      if (S.prac && S.st === 1 && mine(n) && n[1] === base && (S.hand === 2 || S.wait)) targets.add(n[0])
+    }
+    cx.globalAlpha = 1
+    // hit line
+    cx.fillStyle = '#2a2a30'; cx.fillRect(0, top - 1, W, 2)
+    // keyboard: white keys first, black keys on top
+    for (const black of [false, true]) {
+      for (let q = lo; q <= hi; q++) {
+        const k = keys[q]
+        if (k.black !== black) continue
+        const h = black ? KH * 0.62 : KH
+        let fill = black ? '#111114' : '#d8d8de'
+        if (q in sounding) fill = color(sounding[q])
+        if (pressed.has(q)) fill = '#ffffff'
+        cx.fillStyle = fill
+        cx.fillRect(k.x + (black ? 0 : 0.5), top, k.w - (black ? 0 : 1), h)
+        if (pressed.has(q)) { cx.fillStyle = '#00a060'; cx.fillRect(k.x + 2, top + h - 6, k.w - 4, 4) }
+        if (targets.has(q) && !pressed.has(q)) {
+          cx.strokeStyle = '#e5c100'; cx.lineWidth = 3
+          cx.strokeRect(k.x + 2, top + 2, k.w - 4, h - 4)
+        }
+      }
+    }
+    // C labels
+    cx.fillStyle = '#55555f'; cx.font = '600 10px Inter, system-ui'; cx.textAlign = 'center'
+    for (let q = lo; q <= hi; q += 12) cx.fillText(`C${q / 12 - 1}`, keys[q].x + keys[q].w / 2, H - 6)
+    // time and bar
+    $('time').textContent = `${fmt(p)} / ${fmt(S.total)}`
+    $('fill').style.width = S.total ? `${Math.min(100, p / S.total * 100)}%` : '0'
+  }
+  requestAnimationFrame(draw)
+
+  // the on-screen keyboard plays the synth too
+  const keyAt = (e) => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
+    if (y < H - KH) return null
+    for (let q = lo; q <= hi; q++) if (keys[q].black && y < H - KH + KH * 0.62 && x >= keys[q].x && x < keys[q].x + keys[q].w) return q
+    for (let q = lo; q <= hi; q++) if (!keys[q].black && x >= keys[q].x && x < keys[q].x + keys[q].w) return q
+    return null
+  }
+  let held = null
+  const release = () => { if (held !== null) { send(`sq-key ${held} 0`); held = null } }
+  cv.onpointerdown = (e) => { const q = keyAt(e); if (q === null || !connected) return; cv.setPointerCapture(e.pointerId); held = q; send(`sq-key ${q} 100`) }
+  cv.onpointermove = (e) => { if (held === null) return; const q = keyAt(e); if (q !== null && q !== held) { release(); held = q; send(`sq-key ${q} 100`) } }
+  cv.onpointerup = cv.onpointercancel = release
+  ui()
+</script>
+</body>
+</html>
