@@ -1,5 +1,5 @@
 #N canvas 40 40 700 360 12;
-#X text 20 5 [atom-sq-label FIELD VIEW TEXT VAR VALUE] - a screen-button label on one screen field while view VIEW is open (page*10 + sub-page): bright when VAR == VALUE (the active choice) \, dim otherwise. written on sq-page-redraw;
+#X text 20 5 [atom-sq-label FIELD VIEW TEXT VAR VALUE] - a screen-button label on one screen field while view VIEW is open (page*10 + sub-page): bright when VAR == VALUE (the active choice) \, dim otherwise. written on sq-page-redraw. sq-label-FIELD-VIEW CODES... renames it (the web server sends the favourites);
 #X obj 20 50 r sq-page-redraw;
 #X obj 20 80 t b;
 #X obj 20 110 expr sqview==\$2;
@@ -15,6 +15,7 @@
 #X obj 400 50 loadbang;
 #X obj 400 80 symbol \$3;
 #X obj 400 110 list fromsymbol;
+#X obj 400 150 r sq-label-\$1-\$2;
 #X connect 1 0 2 0;
 #X connect 2 0 3 0;
 #X connect 3 0 4 0;
@@ -31,3 +32,4 @@
 #X connect 13 0 14 0;
 #X connect 14 0 15 0;
 #X connect 15 0 11 1;
+#X connect 16 0 11 1;
